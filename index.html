@@ -232,6 +232,124 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .viz-section {
+      margin-top: 18px;
+      border-top: 1px solid #233352;
+      padding-top: 14px;
+    }
+
+    .viz-section h3 {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 1.05rem;
+    }
+
+    .room-viz {
+      position: relative;
+    }
+
+    .room-viz svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .viz-tag {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(11, 18, 32, 0.85);
+      border: 1px solid #3b4f7a;
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      line-height: 1.3;
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    .viz-tag span {
+      display: block;
+      color: var(--muted);
+    }
+
+    .viz-tag strong {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .energy-row {
+      display: grid;
+      grid-template-columns: 56px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .energy-row .icon svg {
+      display: block;
+      width: 56px;
+      height: auto;
+    }
+
+    .energy-name {
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 4px;
+    }
+
+    .bolts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+    }
+
+    .bolt {
+      position: relative;
+      display: inline-block;
+      width: 16px;
+      height: 20px;
+    }
+
+    .bolt svg {
+      display: block;
+      width: 16px;
+      height: 20px;
+    }
+
+    .bolt-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .energy-value {
+      text-align: right;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .energy-value small {
+      display: block;
+      color: var(--muted);
+    }
+
+    .viz-legend {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .viz-total {
+      margin-top: 12px;
+      border-top: 1px solid #233352;
+      padding-top: 10px;
+      text-align: center;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
     footer {
       text-align: center;
       margin-top: 18px;
@@ -413,7 +531,212 @@
         return values;
       }
 
-      function renderResult(totalW, qTransmission, qProduct, annualThermalKWh, annualElectricalKWh, compressorElectricalKWh, auxElectricalKWh, productDaysPerYear, annualEnergyCost, energyPrice) {
+      const BOLT_PATH = 'M9.5 1 L2 11.5 H7 L5.5 19 L14 7.5 H9 Z';
+
+      const COMPRESSOR_ICON =
+        '<svg viewBox="0 0 64 50" aria-hidden="true">' +
+          '<rect x="8" y="41" width="12" height="5" rx="1" fill="#26352f"/>' +
+          '<rect x="42" y="41" width="12" height="5" rx="1" fill="#26352f"/>' +
+          '<rect x="31" y="17" width="28" height="25" rx="7" fill="#4b6b62"/>' +
+          '<path d="M38 18 V41 M44 17 V42 M50 18 V41" stroke="#3a554d" stroke-width="1.5"/>' +
+          '<rect x="5" y="19" width="30" height="23" rx="3" fill="#3f5d55"/>' +
+          '<rect x="7" y="9" width="11" height="11" rx="1.5" fill="#5a7c72"/>' +
+          '<rect x="20" y="9" width="11" height="11" rx="1.5" fill="#5a7c72"/>' +
+          '<path d="M7 12 H18 M7 15 H18 M20 12 H31 M20 15 H31" stroke="#3f5d55" stroke-width="1"/>' +
+          '<rect x="43" y="10" width="12" height="8" rx="1.5" fill="#6a8b80"/>' +
+          '<path d="M12.5 9 V4 H4" stroke="#c87533" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+          '<path d="M59 26 H62 V6" stroke="#c87533" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+          '<rect x="10" y="5.5" width="5" height="3" fill="#9aa8b5"/>' +
+          '<rect x="57" y="24" width="3" height="5" fill="#9aa8b5"/>' +
+          '<rect x="11" y="27" width="16" height="7" rx="1" fill="#334c45"/>' +
+        '</svg>';
+
+      const FAN_ICON =
+        '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+          '<rect x="3" y="3" width="42" height="42" rx="6" fill="#2a3a5f" stroke="#6f86b0" stroke-width="2"/>' +
+          '<circle cx="24" cy="24" r="17" fill="#16213a" stroke="#6f86b0" stroke-width="1.5"/>' +
+          '<g fill="#8fa6cf">' +
+            '<ellipse cx="24" cy="14" rx="5" ry="9" transform="rotate(20 24 24)"/>' +
+            '<ellipse cx="24" cy="14" rx="5" ry="9" transform="rotate(110 24 24)"/>' +
+            '<ellipse cx="24" cy="14" rx="5" ry="9" transform="rotate(200 24 24)"/>' +
+            '<ellipse cx="24" cy="14" rx="5" ry="9" transform="rotate(290 24 24)"/>' +
+          '</g>' +
+          '<circle cx="24" cy="24" r="4" fill="#c9d6ee"/>' +
+        '</svg>';
+
+      function fmtInt(n) {
+        return Math.round(n).toLocaleString('en-US');
+      }
+
+      function fmtTemp(t) {
+        const rounded = Math.round(t * 10) / 10;
+        return (rounded < 0 ? '\u2212' + Math.abs(rounded) : rounded) + ' \u00b0C';
+      }
+
+      function pts(list) {
+        return list.map(function (p) { return p[0] + ',' + p[1]; }).join(' ');
+      }
+
+      function lerp(a, b, t) {
+        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      }
+
+      function arrowSvg(x1, y1, x2, y2, w, opacity) {
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        const dx = (x2 - x1) / len;
+        const dy = (y2 - y1) / len;
+        const headLen = Math.max(9, w * 2.2);
+        const headHalf = Math.max(6, w * 1.5);
+        const bx = x2 - dx * headLen;
+        const by = y2 - dy * headLen;
+        return '<g opacity="' + opacity + '">' +
+          '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + bx + '" y2="' + by + '" stroke="#f87171" stroke-width="' + w + '"/>' +
+          '<polygon fill="#f87171" points="' + pts([[x2, y2], [bx - dy * headHalf, by + dx * headHalf], [bx + dy * headHalf, by - dx * headHalf]]) + '"/>' +
+        '</g>';
+      }
+
+      // Isometric box: (x, y) is the bottom-front corner; a and b are the right and left depths.
+      function isoBox(x, y, a, b, h, top, left, right) {
+        const p = [x, y];
+        const r = [x + a, y - a / 2];
+        const l = [x - b, y - b / 2];
+        const up = function (q) { return [q[0], q[1] - h]; };
+        const rl = [x + a - b, y - a / 2 - b / 2];
+        return '<polygon fill="' + left + '" points="' + pts([p, l, up(l), up(p)]) + '"/>' +
+          '<polygon fill="' + right + '" points="' + pts([p, r, up(r), up(p)]) + '"/>' +
+          '<polygon fill="' + top + '" points="' + pts([up(p), up(r), up(rl), up(l)]) + '"/>';
+      }
+
+      function renderRoomViz(loads, insideTemp, outsideTemp) {
+        const W = 400;
+        const H = 345;
+        const T = { b: [200, 90], r: [310, 145], f: [200, 200], l: [90, 145] };
+        const B = { r: [310, 225], f: [200, 280], l: [90, 225] };
+
+        const total = loads.walls + loads.ceiling + loads.floor + loads.product;
+        const maxLoad = Math.max(loads.walls, loads.ceiling, loads.floor, loads.product);
+        const width = function (q) { return 3 + 9 * (q / maxLoad); };
+        const arrow = function (q, x1, y1, x2, y2, opacity) {
+          return q > 0 ? arrowSvg(x1, y1, x2, y2, width(q), opacity || 0.95) : '';
+        };
+
+        let seams = '';
+        [0.25, 0.5, 0.75].forEach(function (t) {
+          const a = lerp(T.l, T.f, t);
+          const b = lerp(B.l, B.f, t);
+          seams += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>';
+        });
+        [0.15, 0.7, 0.85].forEach(function (t) {
+          const a = lerp(T.f, T.r, t);
+          const b = lerp(B.f, B.r, t);
+          seams += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>';
+        });
+
+        const rightPoint = function (u, v) {
+          return [T.f[0] + u * (T.r[0] - T.f[0]), T.f[1] + u * (T.r[1] - T.f[1]) + v * (B.f[1] - T.f[1])];
+        };
+        const door = [rightPoint(0.3, 0.25), rightPoint(0.55, 0.25), rightPoint(0.55, 1), rightPoint(0.3, 1)];
+        const doorCenter = rightPoint(0.42, 0.62);
+
+        const svg =
+          '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cold room heat load schematic">' +
+            '<defs>' +
+              '<linearGradient id="gTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dbe8f7"/><stop offset="1" stop-color="#b9cde6"/></linearGradient>' +
+              '<linearGradient id="gLeft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fb6d3"/><stop offset="1" stop-color="#7b95b7"/></linearGradient>' +
+              '<linearGradient id="gRight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bdd0e8"/><stop offset="1" stop-color="#93abc9"/></linearGradient>' +
+              '<radialGradient id="gGlow"><stop offset="0" stop-color="#2dd4bf" stop-opacity="0.18"/><stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/></radialGradient>' +
+            '</defs>' +
+            '<ellipse cx="200" cy="250" rx="185" ry="70" fill="url(#gGlow)"/>' +
+            '<g stroke="#eef5ff" stroke-opacity="0.7" stroke-width="1.2" stroke-linejoin="round">' +
+              '<polygon fill="url(#gLeft)" points="' + pts([T.l, T.f, B.f, B.l]) + '"/>' +
+              '<polygon fill="url(#gRight)" points="' + pts([T.f, T.r, B.r, B.f]) + '"/>' +
+              '<polygon fill="url(#gTop)" points="' + pts([T.b, T.r, T.f, T.l]) + '"/>' +
+            '</g>' +
+            '<g stroke="#ffffff" stroke-opacity="0.35" stroke-width="1">' + seams + '</g>' +
+            '<polygon fill="#164e63" stroke="#e2ecf8" stroke-width="2" points="' + pts(door) + '"/>' +
+            '<text x="148" y="214" text-anchor="middle" font-size="18" fill="#0e7490">\u2744</text>' +
+            '<text x="148" y="236" text-anchor="middle" font-size="15" font-weight="700" fill="#0e5a70">' + fmtTemp(insideTemp) + '</text>' +
+            '<text x="335" y="62" text-anchor="middle" font-size="13" fill="#9fb0cf">' + fmtTemp(outsideTemp) + ' outside</text>' +
+            arrow(loads.walls, 18, 214, 118, 196) +
+            arrow(loads.ceiling, 200, 38, 200, 140) +
+            arrow(loads.floor, 200, 338, 200, 286) +
+            arrow(loads.product, 385, 300, doorCenter[0] + 4, doorCenter[1] + 2, 0.85) +
+            isoBox(292, 286, 26, 26, 5, '#c8955a', '#8a5f32', '#a87542') +
+            isoBox(292, 281, 22, 22, 16, '#e0b47a', '#a77a45', '#c4935a') +
+            isoBox(292, 265, 15, 15, 11, '#e0b47a', '#a77a45', '#c4935a') +
+          '</svg>';
+
+        const share = function (q) { return total > 0 ? Math.round((q / total) * 100) : 0; };
+        const tag = function (name, q, x, y) {
+          return '<div class="viz-tag" style="left:' + (x / W * 100) + '%;top:' + (y / H * 100) + '%">' +
+            '<span>' + name + '</span><strong>' + fmtInt(q) + ' W \u00b7 ' + share(q) + '%</strong></div>';
+        };
+
+        return '<div class="viz-section">' +
+          '<h3>Where the heat comes from</h3>' +
+          '<div class="room-viz">' + svg +
+            tag('Walls', loads.walls, 50, 165) +
+            tag('Ceiling', loads.ceiling, 120, 30) +
+            tag('Floor', loads.floor, 128, 318) +
+            tag('Product', loads.product, 355, 195) +
+          '</div>' +
+        '</div>';
+      }
+
+      function niceUnit(maxValue, maxBolts) {
+        if (maxValue <= 0) {
+          return 1;
+        }
+        const raw = maxValue / maxBolts;
+        const p = Math.pow(10, Math.floor(Math.log10(raw)));
+        const steps = [1, 2, 5, 10];
+        for (let i = 0; i < steps.length; i++) {
+          if (steps[i] * p >= raw) {
+            return steps[i] * p;
+          }
+        }
+        return 10 * p;
+      }
+
+      function boltsHtml(value, unit) {
+        const boltSvg = function (fill) {
+          return '<svg viewBox="0 0 16 20" aria-hidden="true"><path d="' + BOLT_PATH + '" fill="' + fill + '"/></svg>';
+        };
+        const ratio = value / unit;
+        const full = Math.floor(ratio + 1e-9);
+        const frac = ratio - full;
+        let html = '';
+        for (let i = 0; i < full; i++) {
+          html += '<span class="bolt">' + boltSvg('#2dd4bf') + '</span>';
+        }
+        if (frac > 0.02) {
+          html += '<span class="bolt">' + boltSvg('#2f4166') +
+            '<span class="bolt-fill" style="width:' + (frac * 100).toFixed(0) + '%">' + boltSvg('#2dd4bf') + '</span></span>';
+        }
+        return html || '<span class="viz-legend">\u2014</span>';
+      }
+
+      function renderEnergyViz(compressorKWh, auxKWh, energyPrice) {
+        const unit = niceUnit(Math.max(compressorKWh, auxKWh), 12);
+        const row = function (icon, name, kwh) {
+          return '<div class="energy-row">' +
+            '<div class="icon">' + icon + '</div>' +
+            '<div><div class="energy-name">' + name + '</div><div class="bolts">' + boltsHtml(kwh, unit) + '</div></div>' +
+            '<div class="energy-value">' + fmtInt(kwh) + ' kWh<small>\u20ac' + fmtInt(kwh * energyPrice) + '/year</small></div>' +
+          '</div>';
+        };
+        const totalKWh = compressorKWh + auxKWh;
+
+        return '<div class="viz-section">' +
+          '<h3>Annual electricity use</h3>' +
+          row(COMPRESSOR_ICON, 'Compressor', compressorKWh) +
+          row(FAN_ICON, 'Auxiliary (fans, lights)', auxKWh) +
+          '<div class="viz-legend">1 bolt = ' + unit.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' kWh/year</div>' +
+          '<div class="viz-total">Total: ' + fmtInt(totalKWh) + ' kWh/year \u00b7 \u20ac' + fmtInt(totalKWh * energyPrice) + '/year</div>' +
+        '</div>';
+      }
+
+      function renderResult(totalW, qTransmission, qProduct, annualThermalKWh, annualElectricalKWh, compressorElectricalKWh, auxElectricalKWh, productDaysPerYear, annualEnergyCost, energyPrice, viz) {
         const totalKW = totalW / 1000;
 
         resultArea.className = '';
@@ -432,7 +755,9 @@
             '<div class="row"><span>Electricity Price:</span><strong>€' + energyPrice.toFixed(3) + ' per kWh</strong></div>' +
             '<div class="row"><span>Annual Energy Cost:</span><strong>€' + annualEnergyCost.toFixed(2) + ' per year</strong></div>' +
             '<div class="row"><span>Product Schedule Used:</span><strong>' + productDaysPerYear.toFixed(0) + ' days/year</strong></div>' +
-          '</div>';
+          '</div>' +
+          renderRoomViz(viz.loads, viz.insideTemp, viz.outsideTemp) +
+          renderEnergyViz(compressorElectricalKWh, auxElectricalKWh, energyPrice);
       }
 
       function calculate() {
@@ -488,14 +813,17 @@
         const deltaT = v.outsideTemp - v.insideTemp;
 
         let qTransmission = 0;
+        let qWalls = 0;
+        let qCeiling = 0;
+        let qFloor = 0;
         if (deltaT > 0) {
           const wallArea = 2 * (v.length * v.height) + 2 * (v.width * v.height);
           const ceilingArea = v.length * v.width;
           const floorArea = v.length * v.width;
 
-          const qWalls = v.wallUValue * wallArea * deltaT;
-          const qCeiling = v.ceilingUValue * ceilingArea * deltaT;
-          const qFloor = v.floorUValue * floorArea * deltaT;
+          qWalls = v.wallUValue * wallArea * deltaT;
+          qCeiling = v.ceilingUValue * ceilingArea * deltaT;
+          qFloor = v.floorUValue * floorArea * deltaT;
           qTransmission = qWalls + qCeiling + qFloor;
         }
 
@@ -517,7 +845,11 @@
         const annualElectricalKWh = compressorElectricalKWh + auxElectricalKWh;
         const annualEnergyCost = annualElectricalKWh * v.energyPrice;
 
-        renderResult(total, qTransmission, qProduct, annualThermalKWh, annualElectricalKWh, compressorElectricalKWh, auxElectricalKWh, v.productDaysPerYear, annualEnergyCost, v.energyPrice);
+        renderResult(total, qTransmission, qProduct, annualThermalKWh, annualElectricalKWh, compressorElectricalKWh, auxElectricalKWh, v.productDaysPerYear,         annualEnergyCost, v.energyPrice, {
+                  loads: { walls: qWalls, ceiling: qCeiling, floor: qFloor, product: qProduct },
+                  insideTemp: v.insideTemp,
+                  outsideTemp: v.outsideTemp
+                });
       }
 
       form.addEventListener('submit', function (e) {
