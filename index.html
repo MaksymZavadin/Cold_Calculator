@@ -261,13 +261,15 @@
       border: 1px solid #3b4f7a;
       border-radius: 7px;
       padding: 3px 8px;
+      width: 132px;
       font-size: 0.75rem;
       line-height: 1.3;
       white-space: nowrap;
+      text-align: center;
       color: var(--text);
     }
 
-    .viz-tag span {
+    .viz-tag > span {
       display: block;
       color: var(--muted);
     }
@@ -348,6 +350,134 @@
       text-align: center;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+    }
+
+    #resultArea {
+      view-transition-name: result-panel;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    #resultArea.result-updating {
+      opacity: 0.45;
+      transform: translateY(3px);
+    }
+
+    .heat-flow {
+      animation: heat-flow var(--flow-speed, 1s) linear infinite;
+      stroke-dasharray: 5 7;
+    }
+
+    .pallet-group {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pallet-arrive 650ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+    }
+
+    .frost-mark {
+      transform-box: fill-box;
+      transform-origin: center;
+      opacity: var(--frost-opacity, 0.8);
+      animation: frost-turn 8s linear infinite, frost-pulse 3s ease-in-out infinite;
+    }
+
+    .frost-temp {
+      animation: frost-glow 3s ease-in-out infinite;
+    }
+
+    .compressor-icon {
+      transform-origin: center;
+      animation: compressor-run var(--run-speed, 0.7s) ease-in-out infinite;
+    }
+
+    .energy-row[data-running="false"] .compressor-icon,
+    .energy-row[data-running="false"] .fan-blades {
+      animation: none;
+    }
+
+    .fan-blades {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: fan-spin var(--run-speed, 1s) linear infinite;
+    }
+
+    .bolt-active {
+      animation: bolt-ignite 320ms ease-out both;
+      animation-delay: var(--bolt-delay, 0ms);
+    }
+
+    .bolt-fill {
+      width: 0;
+      animation: bolt-fill-in 450ms ease-out both;
+      animation-delay: var(--bolt-delay, 0ms);
+    }
+
+    @keyframes heat-flow {
+      to { stroke-dashoffset: -24; }
+    }
+
+    @keyframes pallet-arrive {
+      from { opacity: 0; transform: translate(22px, 12px); }
+      to { opacity: 1; transform: translate(0, 0); }
+    }
+
+    @keyframes frost-turn {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes frost-pulse {
+      0%, 100% { opacity: var(--frost-low, 0.5); }
+      50% { opacity: var(--frost-opacity, 0.8); }
+    }
+
+    @keyframes frost-glow {
+      0%, 100% { filter: drop-shadow(0 0 1px rgba(45, 212, 191, 0.35)); }
+      50% { filter: drop-shadow(0 0 5px rgba(45, 212, 191, 0.9)); }
+    }
+
+    @keyframes compressor-run {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(0.4px, -0.5px); }
+      75% { transform: translate(-0.4px, 0.5px); }
+    }
+
+    @keyframes fan-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes bolt-ignite {
+      from { fill: #2f4166; filter: drop-shadow(0 0 0 transparent); }
+      to { fill: #2dd4bf; filter: drop-shadow(0 0 3px rgba(45, 212, 191, 0.65)); }
+    }
+
+    @keyframes bolt-fill-in {
+      from { width: 0; }
+      to { width: var(--bolt-fill); }
+    }
+
+    ::view-transition-old(result-panel),
+    ::view-transition-new(result-panel) {
+      animation-duration: 280ms;
+      animation-timing-function: ease-in-out;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      ::view-transition-old(result-panel),
+      ::view-transition-new(result-panel) {
+        animation: none;
+      }
+
+      #resultArea {
+        transition: none;
+      }
     }
 
     footer {
@@ -534,7 +664,7 @@
       const BOLT_PATH = 'M9.5 1 L2 11.5 H7 L5.5 19 L14 7.5 H9 Z';
 
       const COMPRESSOR_ICON =
-        '<svg viewBox="0 0 64 50" aria-hidden="true">' +
+        '<svg class="compressor-icon" viewBox="0 0 64 50" aria-hidden="true">' +
           '<rect x="8" y="41" width="12" height="5" rx="1" fill="#26352f"/>' +
           '<rect x="42" y="41" width="12" height="5" rx="1" fill="#26352f"/>' +
           '<rect x="31" y="17" width="28" height="25" rx="7" fill="#4b6b62"/>' +
@@ -555,7 +685,7 @@
         '<svg viewBox="0 0 48 48" aria-hidden="true">' +
           '<rect x="3" y="3" width="42" height="42" rx="6" fill="#2a3a5f" stroke="#6f86b0" stroke-width="2"/>' +
           '<circle cx="24" cy="24" r="17" fill="#16213a" stroke="#6f86b0" stroke-width="1.5"/>' +
-          '<g fill="#8fa6cf">' +
+          '<g class="fan-blades" fill="#8fa6cf">' +
             '<ellipse cx="24" cy="14" rx="5" ry="9" transform="rotate(20 24 24)"/>' +
             '<ellipse cx="24" cy="14" rx="5" ry="9" transform="rotate(110 24 24)"/>' +
             '<ellipse cx="24" cy="14" rx="5" ry="9" transform="rotate(200 24 24)"/>' +
@@ -566,6 +696,82 @@
 
       function fmtInt(n) {
         return Math.round(n).toLocaleString('en-US');
+      }
+
+      function formatCount(value, format) {
+        if (format === 'decimal2') {
+          return value.toFixed(2);
+        }
+        return fmtInt(value);
+      }
+
+      function countMarkup(key, value, format) {
+        return '<span data-count-key="' + key + '" data-count-value="' + value + '" data-count-current="' + value + '" data-count-format="' + format + '">' +
+          formatCount(value, format) + '</span>';
+      }
+
+      const countFrames = {};
+
+      function animateCounters(previous) {
+        const nodes = resultArea.querySelectorAll('[data-count-key]');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        nodes.forEach(function (node) {
+          const key = node.getAttribute('data-count-key');
+          const target = Number(node.getAttribute('data-count-value'));
+          const format = node.getAttribute('data-count-format');
+          const from = Object.prototype.hasOwnProperty.call(previous, key) ? previous[key] : 0;
+          if (countFrames[key]) {
+            cancelAnimationFrame(countFrames[key]);
+          }
+
+          if (reducedMotion || from === target) {
+            node.textContent = formatCount(target, format);
+            node.setAttribute('data-count-current', target);
+            return;
+          }
+
+          const startedAt = performance.now();
+          const duration = 520;
+          function step(now) {
+            const progress = Math.min(1, (now - startedAt) / duration);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const value = from + (target - from) * eased;
+            node.textContent = formatCount(value, format);
+            node.setAttribute('data-count-current', value);
+            if (progress < 1) {
+              countFrames[key] = requestAnimationFrame(step);
+            } else {
+              delete countFrames[key];
+            }
+          }
+          node.textContent = formatCount(from, format);
+          node.setAttribute('data-count-current', from);
+          countFrames[key] = requestAnimationFrame(step);
+        });
+      }
+
+      function updateResults(markup) {
+        const previous = {};
+        resultArea.querySelectorAll('[data-count-key]').forEach(function (node) {
+          previous[node.getAttribute('data-count-key')] = Number(node.getAttribute('data-count-current'));
+        });
+
+        const render = function () {
+          resultArea.className = '';
+          resultArea.innerHTML = markup;
+          animateCounters(previous);
+        };
+
+        if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.startViewTransition(render);
+        } else {
+          resultArea.classList.add('result-updating');
+          render();
+          requestAnimationFrame(function () {
+            resultArea.classList.remove('result-updating');
+          });
+        }
       }
 
       function fmtTemp(t) {
@@ -589,8 +795,10 @@
         const headHalf = Math.max(6, w * 1.5);
         const bx = x2 - dx * headLen;
         const by = y2 - dy * headLen;
-        return '<g opacity="' + opacity + '">' +
+        const speed = Math.max(0.45, 1.8 - (w / 12) * 1.1);
+        return '<g opacity="' + opacity + '" style="--flow-speed:' + speed.toFixed(2) + 's">' +
           '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + bx + '" y2="' + by + '" stroke="#f87171" stroke-width="' + w + '"/>' +
+          '<line class="heat-flow" x1="' + x1 + '" y1="' + y1 + '" x2="' + bx + '" y2="' + by + '" stroke="#ffe4e6" stroke-width="' + Math.max(1.5, w * 0.18) + '"/>' +
           '<polygon fill="#f87171" points="' + pts([[x2, y2], [bx - dy * headHalf, by + dx * headHalf], [bx + dy * headHalf, by - dx * headHalf]]) + '"/>' +
         '</g>';
       }
@@ -607,11 +815,25 @@
           '<polygon fill="' + top + '" points="' + pts([up(p), up(r), up(rl), up(l)]) + '"/>';
       }
 
-      function renderRoomViz(loads, insideTemp, outsideTemp) {
+      function renderRoomViz(loads, insideTemp, outsideTemp, dimensions) {
         const W = 400;
-        const H = 345;
-        const T = { b: [200, 90], r: [310, 145], f: [200, 200], l: [90, 145] };
-        const B = { r: [310, 225], f: [200, 280], l: [90, 225] };
+        const H = 380;
+        const average = (dimensions.length + dimensions.width) / 2;
+        const clamp = function (n, min, max) { return Math.max(min, Math.min(max, n)); };
+        const depthA = clamp(90 * dimensions.length / average, 65, 125);
+        const depthB = clamp(90 * dimensions.width / average, 65, 125);
+        const wallHeight = clamp(70 * dimensions.height / average, 45, 95);
+        const frontTop = [200, 250 - wallHeight];
+        const frontBottom = [200, 250];
+        const rightTop = [frontTop[0] + depthA, frontTop[1] - depthA / 2];
+        const leftTop = [frontTop[0] - depthB, frontTop[1] - depthB / 2];
+        const backTop = [frontTop[0] + depthA - depthB, frontTop[1] - depthA / 2 - depthB / 2];
+        const T = { b: backTop, r: rightTop, f: frontTop, l: leftTop };
+        const B = {
+          r: [rightTop[0], rightTop[1] + wallHeight],
+          f: frontBottom,
+          l: [leftTop[0], leftTop[1] + wallHeight]
+        };
 
         const total = loads.walls + loads.ceiling + loads.floor + loads.product;
         const maxLoad = Math.max(loads.walls, loads.ceiling, loads.floor, loads.product);
@@ -637,9 +859,22 @@
         };
         const door = [rightPoint(0.3, 0.25), rightPoint(0.55, 0.25), rightPoint(0.55, 1), rightPoint(0.3, 1)];
         const doorCenter = rightPoint(0.42, 0.62);
+        const roofCenter = [
+          (T.b[0] + T.r[0] + T.f[0] + T.l[0]) / 4,
+          (T.b[1] + T.r[1] + T.f[1] + T.l[1]) / 4
+        ];
+        const leftWallCenter = [
+          (T.l[0] + T.f[0] + B.l[0] + B.f[0]) / 4,
+          (T.l[1] + T.f[1] + B.l[1] + B.f[1]) / 4
+        ];
+        const palletX = 200 + depthA * 0.72;
+        const palletY = 260;
+        const frost = clamp((30 - insideTemp) / 60, 0.15, 1);
+        const frostStyle = '--frost-opacity:' + frost.toFixed(2) + ';--frost-low:' + (frost * 0.65).toFixed(2);
 
         const svg =
-          '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cold room heat load schematic">' +
+          '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cold room heat load schematic, ' +
+            dimensions.length + ' by ' + dimensions.width + ' by ' + dimensions.height + ' metres">' +
             '<defs>' +
               '<linearGradient id="gTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dbe8f7"/><stop offset="1" stop-color="#b9cde6"/></linearGradient>' +
               '<linearGradient id="gLeft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fb6d3"/><stop offset="1" stop-color="#7b95b7"/></linearGradient>' +
@@ -654,31 +889,34 @@
             '</g>' +
             '<g stroke="#ffffff" stroke-opacity="0.35" stroke-width="1">' + seams + '</g>' +
             '<polygon fill="#164e63" stroke="#e2ecf8" stroke-width="2" points="' + pts(door) + '"/>' +
-            '<text x="148" y="214" text-anchor="middle" font-size="18" fill="#0e7490">\u2744</text>' +
-            '<text x="148" y="236" text-anchor="middle" font-size="15" font-weight="700" fill="#0e5a70">' + fmtTemp(insideTemp) + '</text>' +
+            '<text class="frost-mark" style="' + frostStyle + '" x="' + roofCenter[0] + '" y="' + (roofCenter[1] + 24) + '" text-anchor="middle" font-size="18" fill="#0e7490">\u2744</text>' +
+            '<text class="frost-temp" x="' + roofCenter[0] + '" y="' + (roofCenter[1] + 46) + '" text-anchor="middle" font-size="15" font-weight="700" fill="#0e5a70">' + fmtTemp(insideTemp) + '</text>' +
             '<text x="335" y="62" text-anchor="middle" font-size="13" fill="#9fb0cf">' + fmtTemp(outsideTemp) + ' outside</text>' +
-            arrow(loads.walls, 18, 214, 118, 196) +
-            arrow(loads.ceiling, 200, 38, 200, 140) +
-            arrow(loads.floor, 200, 338, 200, 286) +
-            arrow(loads.product, 385, 300, doorCenter[0] + 4, doorCenter[1] + 2, 0.85) +
-            isoBox(292, 286, 26, 26, 5, '#c8955a', '#8a5f32', '#a87542') +
-            isoBox(292, 281, 22, 22, 16, '#e0b47a', '#a77a45', '#c4935a') +
-            isoBox(292, 265, 15, 15, 11, '#e0b47a', '#a77a45', '#c4935a') +
+            arrow(loads.walls, 12, leftWallCenter[1], leftWallCenter[0] - 12, leftWallCenter[1] - 5) +
+            arrow(loads.ceiling, roofCenter[0], Math.max(8, roofCenter[1] - 90), roofCenter[0], roofCenter[1] - 5) +
+            arrow(loads.floor, 200, 360, 200, 258) +
+            arrow(loads.product, 385, 310, doorCenter[0] + 4, doorCenter[1] + 2, 0.85) +
+            '<g class="pallet-group">' +
+              isoBox(palletX, palletY, 26, 26, 5, '#c8955a', '#8a5f32', '#a87542') +
+              isoBox(palletX, palletY - 5, 22, 22, 16, '#e0b47a', '#a77a45', '#c4935a') +
+              isoBox(palletX, palletY - 21, 15, 15, 11, '#e0b47a', '#a77a45', '#c4935a') +
+            '</g>' +
           '</svg>';
 
         const share = function (q) { return total > 0 ? Math.round((q / total) * 100) : 0; };
         const tag = function (name, q, x, y) {
           return '<div class="viz-tag" style="left:' + (x / W * 100) + '%;top:' + (y / H * 100) + '%">' +
-            '<span>' + name + '</span><strong>' + fmtInt(q) + ' W \u00b7 ' + share(q) + '%</strong></div>';
+            '<span>' + name + '</span><strong>' + countMarkup('load-' + name.toLowerCase(), q, 'integer') +
+            ' W \u00b7 ' + countMarkup('share-' + name.toLowerCase(), share(q), 'integer') + '%</strong></div>';
         };
 
         return '<div class="viz-section">' +
           '<h3>Where the heat comes from</h3>' +
           '<div class="room-viz">' + svg +
-            tag('Walls', loads.walls, 50, 165) +
+            tag('Walls', loads.walls, 90, 165) +
             tag('Ceiling', loads.ceiling, 120, 30) +
-            tag('Floor', loads.floor, 128, 318) +
-            tag('Product', loads.product, 355, 195) +
+            tag('Floor', loads.floor, 128, 340) +
+            tag('Product', loads.product, 290, 195) +
           '</div>' +
         '</div>';
       }
@@ -699,30 +937,36 @@
       }
 
       function boltsHtml(value, unit) {
-        const boltSvg = function (fill) {
-          return '<svg viewBox="0 0 16 20" aria-hidden="true"><path d="' + BOLT_PATH + '" fill="' + fill + '"/></svg>';
+        const boltSvg = function (fill, active, delay) {
+          return '<svg viewBox="0 0 16 20" aria-hidden="true"><path class="' + (active ? 'bolt-active' : '') +
+            '" style="--bolt-delay:' + delay + 'ms" d="' + BOLT_PATH + '" fill="' + fill + '"/></svg>';
         };
         const ratio = value / unit;
         const full = Math.floor(ratio + 1e-9);
         const frac = ratio - full;
         let html = '';
         for (let i = 0; i < full; i++) {
-          html += '<span class="bolt">' + boltSvg('#2dd4bf') + '</span>';
+          html += '<span class="bolt">' + boltSvg('#2f4166', true, i * 55) + '</span>';
         }
         if (frac > 0.02) {
-          html += '<span class="bolt">' + boltSvg('#2f4166') +
-            '<span class="bolt-fill" style="width:' + (frac * 100).toFixed(0) + '%">' + boltSvg('#2dd4bf') + '</span></span>';
+          const delay = full * 55;
+          html += '<span class="bolt">' + boltSvg('#2f4166', false, delay) +
+            '<span class="bolt-fill" style="--bolt-fill:' + (frac * 100).toFixed(0) + '%;--bolt-delay:' + delay + 'ms">' +
+            boltSvg('#2dd4bf', false, delay) + '</span></span>';
         }
         return html || '<span class="viz-legend">\u2014</span>';
       }
 
       function renderEnergyViz(compressorKWh, auxKWh, energyPrice) {
         const unit = niceUnit(Math.max(compressorKWh, auxKWh), 12);
+        const maxUse = Math.max(compressorKWh, auxKWh);
         const row = function (icon, name, kwh) {
-          return '<div class="energy-row">' +
+          const runSpeed = maxUse > 0 ? Math.max(0.45, 2 - 1.4 * (kwh / maxUse)) : 1;
+          return '<div class="energy-row" data-running="' + (kwh > 0) + '" style="--run-speed:' + runSpeed.toFixed(2) + 's">' +
             '<div class="icon">' + icon + '</div>' +
             '<div><div class="energy-name">' + name + '</div><div class="bolts">' + boltsHtml(kwh, unit) + '</div></div>' +
-            '<div class="energy-value">' + fmtInt(kwh) + ' kWh<small>\u20ac' + fmtInt(kwh * energyPrice) + '/year</small></div>' +
+            '<div class="energy-value">' + countMarkup('kwh-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), kwh, 'integer') +
+              ' kWh<small>\u20ac' + countMarkup('cost-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), kwh * energyPrice, 'integer') + '/year</small></div>' +
           '</div>';
         };
         const totalKWh = compressorKWh + auxKWh;
@@ -732,32 +976,33 @@
           row(COMPRESSOR_ICON, 'Compressor', compressorKWh) +
           row(FAN_ICON, 'Auxiliary (fans, lights)', auxKWh) +
           '<div class="viz-legend">1 bolt = ' + unit.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' kWh/year</div>' +
-          '<div class="viz-total">Total: ' + fmtInt(totalKWh) + ' kWh/year \u00b7 \u20ac' + fmtInt(totalKWh * energyPrice) + '/year</div>' +
+          '<div class="viz-total">Total: ' + countMarkup('total-kwh', totalKWh, 'integer') +
+            ' kWh/year \u00b7 \u20ac' + countMarkup('total-cost', totalKWh * energyPrice, 'integer') + '/year</div>' +
         '</div>';
       }
 
       function renderResult(totalW, qTransmission, qProduct, annualThermalKWh, annualElectricalKWh, compressorElectricalKWh, auxElectricalKWh, productDaysPerYear, annualEnergyCost, energyPrice, viz) {
         const totalKW = totalW / 1000;
 
-        resultArea.className = '';
-        resultArea.innerHTML =
+        updateResults(
           '<div class="value">' +
-            '<div class="w">' + totalW.toFixed(0) + ' W</div>' +
-            '<div class="kw">= ' + totalKW.toFixed(2) + ' kW (required cooling)</div>' +
+            '<div class="w">' + countMarkup('cooling-w', totalW, 'integer') + ' W</div>' +
+            '<div class="kw">= ' + countMarkup('cooling-kw', totalKW, 'decimal2') + ' kW (required cooling)</div>' +
           '</div>' +
           '<div class="breakdown">' +
-            '<div class="row"><span>Transmission Load:</span><strong>' + qTransmission.toFixed(0) + ' W</strong></div>' +
-            '<div class="row"><span>Product Pull-down Load:</span><strong>' + qProduct.toFixed(0) + ' W</strong></div>' +
-            '<div class="row"><span>Annual Thermal Cooling Energy:</span><strong>' + annualThermalKWh.toFixed(0) + ' kWh/year</strong></div>' +
-            '<div class="row"><span>Annual Electrical Energy:</span><strong>' + annualElectricalKWh.toFixed(0) + ' kWh/year</strong></div>' +
-            '<div class="row"><span>Compressor Electrical Energy (from COP):</span><strong>' + compressorElectricalKWh.toFixed(0) + ' kWh/year</strong></div>' +
-            '<div class="row"><span>Auxiliary Electrical Energy:</span><strong>' + auxElectricalKWh.toFixed(0) + ' kWh/year</strong></div>' +
+            '<div class="row"><span>Transmission Load:</span><strong>' + countMarkup('transmission-w', qTransmission, 'integer') + ' W</strong></div>' +
+            '<div class="row"><span>Product Pull-down Load:</span><strong>' + countMarkup('product-w', qProduct, 'integer') + ' W</strong></div>' +
+            '<div class="row"><span>Annual Thermal Cooling Energy:</span><strong>' + countMarkup('thermal-kwh', annualThermalKWh, 'integer') + ' kWh/year</strong></div>' +
+            '<div class="row"><span>Annual Electrical Energy:</span><strong>' + countMarkup('annual-electrical-kwh', annualElectricalKWh, 'integer') + ' kWh/year</strong></div>' +
+            '<div class="row"><span>Compressor Electrical Energy (from COP):</span><strong>' + countMarkup('compressor-kwh', compressorElectricalKWh, 'integer') + ' kWh/year</strong></div>' +
+            '<div class="row"><span>Auxiliary Electrical Energy:</span><strong>' + countMarkup('aux-kwh', auxElectricalKWh, 'integer') + ' kWh/year</strong></div>' +
             '<div class="row"><span>Electricity Price:</span><strong>€' + energyPrice.toFixed(3) + ' per kWh</strong></div>' +
-            '<div class="row"><span>Annual Energy Cost:</span><strong>€' + annualEnergyCost.toFixed(2) + ' per year</strong></div>' +
+            '<div class="row"><span>Annual Energy Cost:</span><strong>€' + countMarkup('annual-cost', annualEnergyCost, 'decimal2') + ' per year</strong></div>' +
             '<div class="row"><span>Product Schedule Used:</span><strong>' + productDaysPerYear.toFixed(0) + ' days/year</strong></div>' +
           '</div>' +
-          renderRoomViz(viz.loads, viz.insideTemp, viz.outsideTemp) +
-          renderEnergyViz(compressorElectricalKWh, auxElectricalKWh, energyPrice);
+          renderRoomViz(viz.loads, viz.insideTemp, viz.outsideTemp, viz.dimensions) +
+          renderEnergyViz(compressorElectricalKWh, auxElectricalKWh, energyPrice)
+        );
       }
 
       function calculate() {
@@ -845,20 +1090,25 @@
         const annualElectricalKWh = compressorElectricalKWh + auxElectricalKWh;
         const annualEnergyCost = annualElectricalKWh * v.energyPrice;
 
-        renderResult(total, qTransmission, qProduct, annualThermalKWh, annualElectricalKWh, compressorElectricalKWh, auxElectricalKWh, v.productDaysPerYear,         annualEnergyCost, v.energyPrice, {
-                  loads: { walls: qWalls, ceiling: qCeiling, floor: qFloor, product: qProduct },
-                  insideTemp: v.insideTemp,
-                  outsideTemp: v.outsideTemp
-                });
+        renderResult(total, qTransmission, qProduct, annualThermalKWh, annualElectricalKWh, compressorElectricalKWh, auxElectricalKWh, v.productDaysPerYear, annualEnergyCost, v.energyPrice, {
+          loads: { walls: qWalls, ceiling: qCeiling, floor: qFloor, product: qProduct },
+          insideTemp: v.insideTemp,
+          outsideTemp: v.outsideTemp,
+          dimensions: { length: v.length, width: v.width, height: v.height }
+        });
       }
 
+      let inputTimer;
       form.addEventListener('submit', function (e) {
         e.preventDefault();
+        clearTimeout(inputTimer);
         calculate();
       });
 
       form.addEventListener('input', function () {
         clearError();
+        clearTimeout(inputTimer);
+        inputTimer = setTimeout(calculate, 220);
       });
     })();
   </script>
